@@ -32,3 +32,8 @@ Según las entradas por el portal de los últimos 30 días al 21/10/2026: 16 per
 - Algunas usuarias pueden elegir otra auditora (`yo.elige`), para cargar papeles antiguos. Lo devuelve la base.
 - Corregir: solo quien registró el envío (`NO_ES_TUYO`).
 - A Sistemas: `fotos_puede_capturar` es la pieza que reemplazan con su seguridad.
+
+## Video de instrucciones (30/11/2026)
+- Botón «▶ Instrucciones» arriba del formulario (`index.html`), en una barra propia. Abre en una ventana el video `fotos/subir_fotos.mp4` (cómo subir fotos de procesos y prendas; no muestra corregir ni borrar envíos porque no se hizo un envío de prueba).
+- El video está en el almacén privado `instrucciones-videos` de Supabase; la pantalla pide un link firmado que vence en 10 minutos (bloque `lsVidCss` + `lsVidJs`, antes de lives-tema final). Sin link público ni botón de descarga.
+- El video y su generador viven en `AD\entregables\Videos_Instrucciones` (nunca en GitHub: muestra datos de la empresa). Si la pantalla cambia, se regenera y se reemplaza en el almacén.
