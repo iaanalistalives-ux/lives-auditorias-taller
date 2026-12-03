@@ -2534,7 +2534,7 @@ renderCola().then(()=>enviarPendientes(true));
 #lsVid button{background:#fff;color:#B42318;border:1.5px solid #E5A3A3;border-radius:8px;padding:8px 12px;font:700 14px 'Segoe UI',system-ui,sans-serif;cursor:pointer;}
 #lsVid video{width:100%;max-width:560px;max-height:calc(100vh - 70px);background:#000;border-radius:12px;}
 #lsVid .lsVidMsg{color:#fff;font:600 14px 'Segoe UI',system-ui,sans-serif;text-align:center;max-width:420px;}
-@media (max-width:700px){#lsVid{padding:6px;} #lsVid video{max-height:calc(100vh - 60px);border-radius:8px;}}
+@media (max-width:700px){button[onclick^="lsVideoInstr"]{padding:6px 10px!important;font-size:12px!important;min-height:34px!important;flex:0 0 auto!important;width:auto!important;} #lsVid{padding:6px;} #lsVid video{max-height:calc(100vh - 60px);border-radius:8px;}}
 @media print{#lsVid{display:none!important;}}
 </style>
 <script id="lsVidJs">(function(){try{
