@@ -1015,6 +1015,10 @@ let hojaSel=-1;          // índice de la foto que se está viendo/ajustando den
    normalmente todas las fotos de una jornada se toman de la misma forma. */
 let GIRO_PREF=0;
 let enviando=false;
+/* Los consulta la ventana «+ Registrar» de Escaneos y Fotos (solo leen) */
+let LS_ENV=0;
+window.lsSinGuardar=()=>enviando||S.bloques.some(b=>b.hojas.length||b.evs.length);
+window.lsGuardados=()=>LS_ENV;
 let srcCv=null, corners=null, edScale=1, drag=-1, hojaMode="realce";
 const esTactil = ("ontouchstart" in window) || navigator.maxTouchPoints>0;
 const svgCam='<svg viewBox="0 0 24 24"><path d="M9 3l-1.8 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
@@ -2304,6 +2308,7 @@ async function enviarUno(id){
       return {ok:false, error:e};
     }
     // enviada: se sueltan las fotos grandes y se conservan las miniaturas
+    LS_ENV++;
     it.estado="ENVIADO"; it.error=""; it.enviado=new Date().toISOString();
     it.repeticion=d.repeticion||1;
     it.fotos=it.fotos.map(f=>({tipo:f.tipo,desc:f.desc,thumb:f.thumb}));
