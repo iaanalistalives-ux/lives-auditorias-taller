@@ -702,6 +702,9 @@ textarea{resize:vertical;min-height:56px;}
 .blq .bn{background:var(--sage);color:#fff;font-size:11px;font-weight:700;border-radius:11px;padding:2px 10px;}
 .blq .bx{margin-left:auto;background:#fff;border:1px solid var(--warm);color:var(--rose);border-radius:6px;
   padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;}
+.blq .mcpar{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.blq .mcpar select{width:100%;}
+@media(max-width:360px){.blq .mcpar{grid-template-columns:1fr;gap:0;}}
 .blq .binfo{font-size:11.5px;color:var(--stone);margin-top:6px;}
 .hojasgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px;}
 .hcard{position:relative;border:1px solid var(--warm);border-radius:8px;overflow:hidden;background:#fff;}
@@ -1187,20 +1190,49 @@ function construirIndice(){
     (d.v||[]).forEach(v=>INDICE.push({op, g:d.g||"", e:v[0]||"", c:v[1]||"", x:v[2]||"", t:v[3]||""}));
   }
 }
-function aplicarOps(o,t){
-  OPS=o||{}; TELAS=t||{};
+/* Partidas y órdenes de corte por OP (tabla partidas): {OP:[[color, partida, orden de corte], ...]}.
+   04/12/2026 (Christian): en MEDIDA DE CORTE se elige la partida y la orden de corte de la foto. */
+let PART={};
+function aplicarOps(o,t,p){
+  OPS=o||{}; TELAS=t||{}; PART=p||{};
   construirIndice();
   pintarSeleccion();
 }
 async function cargarOps(){
   try{
     const c=JSON.parse(localStorage.getItem(OK_OPS)||"null");
-    if(c) aplicarOps(c.ops,c.telas);
+    if(c) aplicarOps(c.ops,c.telas,c.partidas);
   }catch(e){}
   const d=await rpc("fotos_ops",{},45000);
   if(!d || !d.ok) return;                        // sin señal: se usa lo guardado
-  try{ localStorage.setItem(OK_OPS, JSON.stringify({ops:d.ops||{},telas:d.telas||{}})); }catch(e){}
-  aplicarOps(d.ops||{}, d.telas||{});
+  try{ localStorage.setItem(OK_OPS, JSON.stringify({ops:d.ops||{},telas:d.telas||{},partidas:d.partidas||{}})); }catch(e){}
+  aplicarOps(d.ops||{}, d.telas||{}, d.partidas||{});
+}
+const TIPO_MC="MEDIDA DE CORTE";
+const esMC=t=>String(t||"").trim().toUpperCase()===TIPO_MC;
+/* Partidas de la OP elegida. Primero las de su color; si ninguna calza con el color, todas las de la OP
+   (con su color a la vista). */
+function partidasOP(){
+  if(!SEL) return {filas:[], todas:false};
+  const l=PART[SEL.op]||[], c=String(SEL.c||"").trim().toUpperCase();
+  const mismo=l.filter(f=>String(f[0]||"").trim().toUpperCase()===c);
+  return mismo.length ? {filas:mismo, todas:false} : {filas:l, todas:l.length>0};
+}
+const unicos=a=>[...new Set(a.filter(Boolean))].sort();
+/* Deja en cada proceso de Medida de corte solo una partida y orden de corte que existan para la OP;
+   si hay una sola opción, se elige sola. */
+function ajustarPartidas(b){
+  const {filas}=partidasOP();
+  const ps=unicos(filas.map(f=>f[1]));
+  if(b.partida && ps.indexOf(b.partida)<0) b.partida="";
+  if(!b.partida && ps.length===1) b.partida=ps[0];
+  const ocs=unicos(filas.filter(f=>!b.partida||f[1]===b.partida).map(f=>f[2]));
+  if(b.oc && ocs.indexOf(b.oc)<0) b.oc="";
+  if(!b.oc && ocs.length===1 && b.partida) b.oc=ocs[0];
+  return {ps, ocs, filas};
+}
+function refrescarPartidas(){
+  try{ if(S.bloques.some(b=>esMC(b.tipo))) renderBloques(); }catch(e){}
 }
 
 function colorActual(){ return SEL ? SEL.c : ""; }
@@ -1235,6 +1267,7 @@ function pintarSeleccion(){
   }
   refreshCliente();
   refreshRep();
+  refrescarPartidas();
 }
 $("btnLimpiarSel").onclick=()=>{ SEL=null; $("fBuscar").value=""; pintarSeleccion(); };
 
@@ -1910,7 +1943,7 @@ const hojasDe = b => (S.bloques[b] ? S.bloques[b].hojas : []);
    una prenda no es un rectángulo y corregirle la perspectiva la deforma. */
 const esDePrendas = t => /PRENDA/i.test(t||"");
 function nuevoBloque(){
-  S.bloques.push({tipo:"", nota:"", hojas:[], evs:[]});
+  S.bloques.push({tipo:"", nota:"", hojas:[], evs:[], partida:"", oc:""});
   BQ=S.bloques.length-1; hojaSel=-1;
   renderBloques();
 }
@@ -1937,6 +1970,20 @@ function renderBloques(){
     let html='<div class="bh"><span class="bn">Proceso '+(i+1)+'</span>'+
       (S.bloques.length>1?'<button class="bx" type="button">Quitar</button>':'')+'</div>'+
       '<label>Tipo de documento</label><select class="selTipo"></select>';
+    if(esMC(b.tipo)){
+      if(!SEL){
+        html+='<div class="opbox vacio">Elige primero la OP para ver sus partidas</div>';
+      } else {
+        const z=ajustarPartidas(b);
+        if(!z.ps.length){
+          html+='<div class="opbox vacio">Esta OP aún no tiene partidas en la base: se envía sin partida</div>';
+        } else {
+          html+='<div class="mcpar"><div><label>Partida</label><select class="selPart"></select></div>'+
+                '<div><label>Orden de corte</label><select class="selOC"></select></div></div>'+
+                (partidasOP().todas?'<div class="camsub">Ninguna partida tiene el color '+esc(SEL.c)+': se muestran todas las de la OP</div>':'');
+        }
+      }
+    }
 
     if(!n){
       html+='<div class="camzone zona" style="margin-top:10px"><div class="camdos">'+
@@ -1983,8 +2030,28 @@ function renderBloques(){
         if(v){ if(![...sel.options].some(o=>o.value===v)){const o=document.createElement("option");o.value=v;o.textContent=v;sel.insertBefore(o,sel.options[sel.options.length-1]);} sel.value=v; }
         else sel.value="";
       }
+      const eraMC=esMC(b.tipo);
       b.tipo=sel.value; sel.classList.remove("bad"); refreshRep();
+      if(eraMC!==esMC(b.tipo)){ if(!esMC(b.tipo)){ b.partida=""; b.oc=""; } renderBloques(); }
     });
+
+    // partida y orden de corte (solo en Medida de corte; salen de la base, no se escriben)
+    const sp=d.querySelector(".selPart"), so=d.querySelector(".selOC");
+    if(sp && so){
+      const llenar=()=>{
+        const z=ajustarPartidas(b);
+        const conColor=p=>{ if(!partidasOP().todas) return p;
+          const cs=unicos(z.filas.filter(f=>f[1]===p).map(f=>f[0])); return p+(cs.length?" · "+cs.join(", "):""); };
+        sp.innerHTML='<option value="">— Elegir partida —</option>'+z.ps.map(p=>'<option value="'+esc(p)+'">'+esc(conColor(p))+'</option>').join("");
+        sp.value=b.partida||"";
+        so.innerHTML='<option value="">'+(b.partida?'— Elegir orden de corte —':'— Elige la partida primero —')+'</option>'+
+          z.ocs.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");
+        so.value=b.oc||""; so.disabled=!b.partida;
+      };
+      llenar();
+      sp.addEventListener("change",()=>{ b.partida=sp.value; b.oc=""; sp.classList.remove("bad"); so.classList.remove("bad"); llenar(); });
+      so.addEventListener("change",()=>{ b.oc=so.value; so.classList.remove("bad"); });
+    }
 
     // nota
     const ta=d.querySelector(".txtNota");
@@ -2213,6 +2280,14 @@ function validar(){
     marca(sel,false);
     faltan.push("Tipo de documento del Proceso "+(i+1));
   });
+  // Medida de corte: partida y orden de corte obligatorias cuando la OP tiene partidas en la base
+  bloquesConFoto().forEach(b=>{
+    if(!esMC(b.tipo) || !opOk) return;
+    const z=ajustarPartidas(b); if(!z.ps.length) return;
+    const i=S.bloques.indexOf(b), c=$("bloques").children[i];
+    if(!b.partida){ marca(c&&c.querySelector(".selPart"),false); faltan.push("Partida del Proceso "+(i+1)); }
+    if(!b.oc){ marca(c&&c.querySelector(".selOC"),false); faltan.push("Orden de corte del Proceso "+(i+1)); }
+  });
   if(faltan.length){
     showErr("Falta completar: "+faltan.join(", ")+".");
     if(primero) setTimeout(()=>primero.scrollIntoView({behavior:"smooth",block:"center"}),350);
@@ -2233,6 +2308,7 @@ $("btnGuardar").onclick=async()=>{
       const id="AUD-"+Date.now()+"-"+Math.random().toString(36).slice(2,7).toUpperCase();
       const meta=Object.assign({}, S.meta, {
         tipo:b.tipo||"", nota:(b.nota||"").trim(),
+        partida:esMC(b.tipo)?(b.partida||""):"", orden_corte:esMC(b.tipo)?(b.oc||""):"",
         recorte:b.hojas.length ? (b.hojas.every(h=>h.det)?"AUTOMATICO":"MANUAL") : "SIN DOCUMENTO"
       });
       await dbPut({

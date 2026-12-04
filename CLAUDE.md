@@ -10,6 +10,7 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
 - Procesos con fotos:
   - Por cada proceso se elige el tipo de documento y se toman las fotos.
   - Las fotos de hojas se enderezan y se realzan en el celular. Las fotos de prendas solo se reducen.
+- Medida de corte (04/12/2026, pedido de Christian): si el tipo es «MEDIDA DE CORTE», la tarjeta pide Partida y Orden de corte, elegidas de la tabla `partidas` para la OP y color (si ningún color calza, todas las de la OP con su color). Obligatorias si la OP tiene partidas; si no tiene, se envía sin ellas con un aviso. Con una sola opción se marca sola.
 - Funciona sin señal: guarda una cola en IndexedDB (`lives_auditorias_fotos`) y la reenvía sola. Cada envío queda PENDIENTE, ENVIADO o ERROR.
 - Un envío ya hecho se puede corregir (OP y color) o borrar.
 - Antes de enviar exige fecha, taller, OP con color, al menos un proceso con foto y el tipo de documento.
@@ -17,7 +18,8 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
 
 ## Base de datos (Supabase lives-datos)
 - `fotos_inicio`: catálogos y datos de la usuaria. Lee `cat_personal`, `cat_talleres`, `cat_clientes` y `fotos_tipos`.
-- `fotos_ops`: maestro de OPs, sacado de la tabla `ops`.
+- `fotos_ops`: maestro de OPs, sacado de la tabla `ops`, y desde el 04/12/2026 también `partidas` ({OP: [[color, partida, orden de corte]]}, de la tabla `partidas`). Se guarda en el celular para trabajar sin señal.
+- `fotos_registros.partida` y `fotos_registros.orden_corte` (Ft01, 04/12/2026): solo en Medida de corte. `fotos_corregir` los vacía si cambia la OP o el color. Aún no se muestran en el visor.
 - `fotos_sugerencias`: lo ya registrado, para contar repeticiones. Lee `fotos_registros`.
 - `fotos_guardar`: guarda el envío en `fotos_registros` y `fotos_archivos`. Revisa que las fotos estén subidas, calcula el número de repetición y no duplica si se reintenta. Usa también `fotos_ajustes` y `cat_personal`.
 - `fotos_corregir`: corrige OP y color en `fotos_registros` y `fotos_archivos`, y deja la constancia en `fotos_correcciones`.
